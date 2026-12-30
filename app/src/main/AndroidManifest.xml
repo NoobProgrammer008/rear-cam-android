@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Allow discovering vendor AV-IN / AUX / Back-Cam packages on Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:label="FogClear"
+        android:theme="@style/Theme.FogClear"
+        android:usesCleartextTraffic="true">
+
+        <!-- ICON 1: FogClear Vision HUD (connects to FogClear server + has Rear Cam button) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="FogClear"
+            android:screenOrientation="sensorLandscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ICON 2: Standalone One-Tap "Rear Cam" icon right on the Android car panel -->
+        <activity
+            android:name=".RearCamActivity"
+            android:exported="true"
+            android:label="Rear Cam"
+            android:screenOrientation="sensorLandscape"
+            android:taskAffinity="com.fogclear.rearcam.rear">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

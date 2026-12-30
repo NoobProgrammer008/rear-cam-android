@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#040608">
+
+    <!-- Direct live camera feed (used when Android head unit exposes RCA/AV-IN as Camera API) -->
+    <TextureView
+        android:id="@+id/cameraPreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Toggleable parking distance guidelines overlay -->
+    <com.fogclear.rearcam.ParkingGuidesView
+        android:id="@+id/parkingGuides"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Status message shown if camera isn't exposed via Camera API -->
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="#CC080C11"
+        android:padding="18dp"
+        android:textColor="#E6EDF5"
+        android:textSize="15sp"
+        android:gravity="center"
+        android:text="Opening rear camera…" />
+
+    <!-- Big touch-friendly car HUD bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#CC080C11"
+        android:padding="10dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSwitchCam"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="Cam 0"
+            android:textColor="#E6EDF5"
+            android:backgroundTint="#223042"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnMirror"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="Mirror: ON"
+            android:textColor="#061018"
+            android:textStyle="bold"
+            android:backgroundTint="#00E5FF"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnGuides"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="Guides: ON"
+            android:textColor="#E6EDF5"
+            android:backgroundTint="#223042"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnAvIn"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="Open AV-IN"
+            android:textColor="#061018"
+            android:textStyle="bold"
+            android:backgroundTint="#F59E0B"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/btnClose"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="Close"
+            android:textColor="#FCA5A5"
+            android:backgroundTint="#3F1D1D" />
+    </LinearLayout>
+</FrameLayout>
