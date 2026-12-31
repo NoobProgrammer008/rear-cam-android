@@ -1,8 +1,8 @@
 <resources>
     <style name="Theme.FogClear" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#080C11</item>
-        <item name="android:statusBarColor">#080C11</item>
-        <item name="android:navigationBarColor">#080C11</item>
+        <item name="android:windowBackground">#05080D</item>
+        <item name="android:statusBarColor">#05080D</item>
+        <item name="android:navigationBarColor">#05080D</item>
         <item name="android:windowFullscreen">true</item>
     </style>
 </resources>

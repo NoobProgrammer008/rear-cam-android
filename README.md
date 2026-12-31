@@ -1,6 +1,11 @@
 # FogClear + One-Tap Rear Cam (Android Car Panel App)
 
-A lightweight native Android (Kotlin) app built specifically for **Android car head units** with a **yellow RCA / AV-IN rear camera**.
+A lightweight native Android (Kotlin) project built specifically for **Android car head units** with a **yellow RCA / AV-IN or USB rear camera**.
+
+## Previews
+| Splash Screen (Concept C) | Rear Cam HUD | Selected Icon (`F`) |
+| :---: | :---: | :---: |
+| ![Splash Concept C](docs/screenshots/splash_concept_c.jpg) | ![Rear Cam HUD](docs/screenshots/rear_cam_hud_concept.jpg) | ![Icon Concepts E-H](docs/screenshots/icon_concepts_e_h.jpg) |
 
 Installing this single APK adds **two separate icons** to your Android car panel home screen:
 1. **`FogClear`** — Opens the **FogClear Vision** HUD (and includes a one-tap **↺ Rear Cam** button right inside the app).

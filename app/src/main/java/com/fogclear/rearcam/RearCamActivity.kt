@@ -1,6 +1,7 @@
 package com.fogclear.rearcam
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,7 +22,8 @@ import android.view.ScaleGestureDetector
 import android.view.TextureView
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
+import android.view.animation.DecelerateInterpolator
+import android.graphics.Color
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -37,6 +39,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 import kotlin.math.abs
 
 /**
@@ -62,18 +65,23 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
     private lateinit var rootContainer: FrameLayout
     private lateinit var preview: TextureView
     private lateinit var guides: ParkingGuidesView
+    private lateinit var objectOverlay: ObjectOverlayView
     private lateinit var shutterFlash: View
     private lateinit var hudScroll: HorizontalScrollView
     private lateinit var tvStatus: TextView
     private lateinit var tvBadge: TextView
     private lateinit var tvTimer: TextView
-    private lateinit var btnSwitchCam: Button
-    private lateinit var btnMirror: Button
-    private lateinit var btnFlipV: Button
-    private lateinit var btnNightBoost: Button
-    private lateinit var btnGuides: Button
-    private lateinit var btnTimer: Button
-    private lateinit var btnProximity: Button
+    private lateinit var tvNightPill: TextView
+    private lateinit var tvLeftAlert: TextView
+    private lateinit var tvRightAlert: TextView
+    private lateinit var btnSwitchCam: TextView
+    private lateinit var btnMirror: TextView
+    private lateinit var btnFlipV: TextView
+    private lateinit var btnNightBoost: TextView
+    private lateinit var btnGuides: TextView
+    private lateinit var btnTimer: TextView
+    private lateinit var btnBlindSpot: TextView
+    private lateinit var btnProximity: TextView
 
     private lateinit var scaleDetector: ScaleGestureDetector
     private lateinit var gestureDetector: GestureDetector
@@ -88,11 +96,19 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
     private var autoCloseSeconds = 0 // 0 = OFF, 30, 60
     private var remainingCloseSeconds = 0
     private var zoomFactor = 1.0f
+    private var blindSpotMode = 0 // 0 = Center, 1 = Left corner, 2 = Right corner
     private var hudVisible = true
     private var reconnectDelayMs = 800L
+    private var splashDismissed = false
     private var prevMotionSample: IntArray? = null
+    private var prevLeftEdgeSample: IntArray? = null
+    private var prevRightEdgeSample: IntArray? = null
     private var lastBeepMs = 0L
+    private var lastSideAlertMs = 0L
     private var toneGen: ToneGenerator? = null
+    private var yoloDetector: YoloDetector? = null
+    private val aiExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var aiBusy = false
 
     private val hideHudRunnable = Runnable { setHudVisible(false) }
 
@@ -121,10 +137,15 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
 
     private val proximityCheckRunnable = object : Runnable {
         override fun run() {
-            if (proximityEnabled && camera != null && preview.isAvailable) {
-                evaluateMotionProximity()
+            if (camera != null && preview.isAvailable) {
+                if (proximityEnabled) {
+                    evaluateMotionProximity()
+                }
+                if (yoloDetector?.isReady == true && !aiBusy) {
+                    runAiDetectionFrame()
+                }
             }
-            handler.postDelayed(this, 280L)
+            handler.postDelayed(this, 300L)
         }
     }
 
@@ -145,17 +166,22 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
         rootContainer = findViewById(R.id.rootContainer)
         preview = findViewById(R.id.cameraPreview)
         guides = findViewById(R.id.parkingGuides)
+        objectOverlay = findViewById(R.id.objectOverlay)
         shutterFlash = findViewById(R.id.shutterFlash)
         hudScroll = findViewById(R.id.hudScroll)
         tvStatus = findViewById(R.id.tvStatus)
         tvBadge = findViewById(R.id.tvBadge)
         tvTimer = findViewById(R.id.tvTimer)
+        tvNightPill = findViewById(R.id.tvNightPill)
+        tvLeftAlert = findViewById(R.id.tvLeftAlert)
+        tvRightAlert = findViewById(R.id.tvRightAlert)
         btnSwitchCam = findViewById(R.id.btnSwitchCam)
         btnMirror = findViewById(R.id.btnMirror)
         btnFlipV = findViewById(R.id.btnFlipV)
         btnNightBoost = findViewById(R.id.btnNightBoost)
         btnGuides = findViewById(R.id.btnGuides)
         btnTimer = findViewById(R.id.btnTimer)
+        btnBlindSpot = findViewById(R.id.btnBlindSpot)
         btnProximity = findViewById(R.id.btnProximity)
 
         guides.topYFraction = prefs.getFloat("guide_top_y", 0.50f)
@@ -182,7 +208,7 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             openCamera(currentCamId)
         }
 
-        findViewById<Button>(R.id.btnSnapshot).setOnClickListener {
+        findViewById<TextView>(R.id.btnSnapshot).setOnClickListener {
             scheduleHudAutoHide()
             captureSnapshot()
         }
@@ -219,7 +245,7 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             updateToggleLabels()
         }
 
-        findViewById<Button>(R.id.btnCalibrate).setOnClickListener {
+        findViewById<TextView>(R.id.btnCalibrate).setOnClickListener {
             handler.removeCallbacks(hideHudRunnable)
             showCalibrationDialog()
         }
@@ -234,6 +260,21 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             prefs.edit().putInt("auto_close_sec", autoCloseSeconds).apply()
             restartAutoCloseTimer()
             updateToggleLabels()
+        }
+
+        btnBlindSpot.setOnClickListener {
+            scheduleHudAutoHide()
+            blindSpotMode = (blindSpotMode + 1) % 3
+            zoomFactor = if (blindSpotMode == 0) 1.0f else 1.75f
+            applyPreviewTransform()
+            updateToggleLabels()
+            val label = when (blindSpotMode) {
+                1 -> "LEFT BLIND SPOT"
+                2 -> "RIGHT BLIND SPOT"
+                else -> "CENTER VIEW"
+            }
+            tvBadge.text = label
+            tvBadge.visibility = if (blindSpotMode == 0) View.GONE else View.VISIBLE
         }
 
         btnProximity.setOnClickListener {
@@ -252,12 +293,12 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             }
         }
 
-        findViewById<Button>(R.id.btnAvIn).setOnClickListener {
+        findViewById<TextView>(R.id.btnAvIn).setOnClickListener {
             scheduleHudAutoHide()
             launchVendorAvIn()
         }
 
-        findViewById<Button>(R.id.btnClose).setOnClickListener {
+        findViewById<TextView>(R.id.btnClose).setOnClickListener {
             finish()
         }
 
@@ -265,6 +306,16 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             ToneGenerator(AudioManager.STREAM_NOTIFICATION, 75)
         } catch (_: Exception) {
             null
+        }
+        // Load YOLO off the main thread so the camera opens instantaneously!
+        playSplashIntro()
+        aiExecutor.execute {
+            val detector = YoloDetector(this)
+            yoloDetector = detector
+            handler.post {
+                val badge = findViewById<TextView>(R.id.splashBadge)
+                if (detector.isReady) badge.text = "AI ASSIST  •  READY"
+            }
         }
 
         if (!hasCameraPermission()) {
@@ -298,9 +349,11 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
 
                 override fun onDoubleTap(e: MotionEvent): Boolean {
                     zoomFactor = 1.0f
+                    blindSpotMode = 0
                     applyPreviewTransform()
+                    updateToggleLabels()
                     tvBadge.visibility = View.GONE
-                    Toast.makeText(this@RearCamActivity, "Zoom reset", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@RearCamActivity, "View reset", Toast.LENGTH_SHORT).show()
                     return true
                 }
             }
@@ -316,6 +369,12 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
     private fun applyPreviewTransform() {
         preview.scaleX = (if (mirrorOn) -1f else 1f) * zoomFactor
         preview.scaleY = (if (flipVOn) -1f else 1f) * zoomFactor
+        val maxShift = preview.width * 0.32f
+        preview.translationX = when (blindSpotMode) {
+            1 -> maxShift
+            2 -> -maxShift
+            else -> 0f
+        }
     }
 
     private fun captureSnapshot() {
@@ -388,14 +447,37 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
         return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun applyTileStyle(view: TextView, active: Boolean) {
+        view.setBackgroundResource(
+            if (active) R.drawable.bg_dock_item_active_cyan else R.drawable.bg_dock_item
+        )
+        view.setTextColor(
+            Color.parseColor(if (active) "#00E5FF" else "#E6EDF5")
+        )
+    }
+
     private fun updateToggleLabels() {
         btnSwitchCam.text = "Cam $currentCamId"
-        btnMirror.text = if (mirrorOn) "Mirror: ON" else "Mirror: OFF"
-        btnFlipV.text = if (flipVOn) "Flip V: ON" else "Flip V"
-        btnNightBoost.text = if (nightBoostOn) "Night: ON" else "Night: OFF"
-        btnGuides.text = if (guidesOn) "Guides: ON" else "Guides: OFF"
-        btnTimer.text = if (autoCloseSeconds > 0) "Timer: ${autoCloseSeconds}s" else "Timer: OFF"
-        btnProximity.text = if (proximityEnabled) "Beep: BETA" else "Beep: OFF"
+        btnMirror.text = "Mirror"
+        btnFlipV.text = "Flip V"
+        btnNightBoost.text = "Night"
+        btnGuides.text = "Guides"
+        btnTimer.text = if (autoCloseSeconds > 0) "${autoCloseSeconds}s" else "Timer"
+        btnBlindSpot.text = when (blindSpotMode) {
+            1 -> "View: L"
+            2 -> "View: R"
+            else -> "View: C"
+        }
+        btnProximity.text = if (proximityEnabled) "Beep ON" else "Beep"
+
+        applyTileStyle(btnMirror, mirrorOn)
+        applyTileStyle(btnFlipV, flipVOn)
+        applyTileStyle(btnNightBoost, nightBoostOn)
+        applyTileStyle(btnGuides, guidesOn)
+        applyTileStyle(btnTimer, autoCloseSeconds > 0)
+        applyTileStyle(btnBlindSpot, blindSpotMode != 0)
+        applyTileStyle(btnProximity, proximityEnabled)
+        tvNightPill.visibility = if (nightBoostOn) View.VISIBLE else View.GONE
     }
 
     private fun applyNightBoost(enabled: Boolean) {
@@ -503,38 +585,81 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
 
     private fun evaluateMotionProximity() {
         val bmp: Bitmap = preview.getBitmap(48, 27) ?: return
-        val yStart = (bmp.height * 0.58f).toInt()
-        val sample = IntArray(bmp.width * (bmp.height - yStart))
+        val bw = bmp.width
+        val bh = bmp.height
+
+        fun lumaOf(c: Int): Int {
+            return ((c shr 16) and 0xFF) * 3 / 10 + ((c shr 8) and 0xFF) * 6 / 10 + (c and 0xFF) / 10
+        }
+
+        // 1. Center bumper zone (approximate approach beep)
+        val yStart = (bh * 0.58f).toInt()
+        val sample = IntArray(bw * (bh - yStart))
         var idx = 0
-        for (y in yStart until bmp.height) {
-            for (x in 0 until bmp.width) {
-                val c = bmp.getPixel(x, y)
-                sample[idx++] = ((c shr 16) and 0xFF) * 3 / 10 + ((c shr 8) and 0xFF) * 6 / 10 + (c and 0xFF) / 10
+        for (y in yStart until bh) {
+            for (x in 0 until bw) {
+                sample[idx++] = lumaOf(bmp.getPixel(x, y))
+            }
+        }
+
+        // 2. Left & Right cross-traffic blind-spot strips (RCTA-style arrows)
+        val edgeW = (bw * 0.22f).toInt().coerceAtLeast(6)
+        val yTop = (bh * 0.25f).toInt()
+        val yBot = (bh * 0.85f).toInt()
+        val leftSample = IntArray(edgeW * (yBot - yTop))
+        val rightSample = IntArray(edgeW * (yBot - yTop))
+        var li = 0
+        var ri = 0
+        for (y in yTop until yBot) {
+            for (x in 0 until edgeW) {
+                leftSample[li++] = lumaOf(bmp.getPixel(x, y))
+            }
+            for (x in (bw - edgeW) until bw) {
+                rightSample[ri++] = lumaOf(bmp.getPixel(x, y))
             }
         }
         bmp.recycle()
 
-        val prev = prevMotionSample
-        prevMotionSample = sample
-        if (prev == null || prev.size != sample.size) return
-
-        var changed = 0
-        for (i in sample.indices) {
-            if (abs(sample[i] - prev[i]) > 28) changed++
+        fun diffRatio(cur: IntArray, prev: IntArray?): Float {
+            if (prev == null || prev.size != cur.size) return 0f
+            var changed = 0
+            for (i in cur.indices) {
+                if (abs(cur[i] - prev[i]) > 28) changed++
+            }
+            return changed.toFloat() / cur.size.toFloat()
         }
-        val ratio = changed.toFloat() / sample.size.toFloat()
+
+        val centerRatio = diffRatio(sample, prevMotionSample)
+        val leftRatio = diffRatio(leftSample, prevLeftEdgeSample)
+        val rightRatio = diffRatio(rightSample, prevRightEdgeSample)
+        prevMotionSample = sample
+        prevLeftEdgeSample = leftSample
+        prevRightEdgeSample = rightSample
 
         val now = System.currentTimeMillis()
-        if (ratio > 0.24f && now - lastBeepMs > 900L) {
+        if (centerRatio > 0.24f && now - lastBeepMs > 900L) {
             lastBeepMs = now
             toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
             tvBadge.text = "MOTION NEAR BUMPER (APPROX)"
             tvBadge.visibility = View.VISIBLE
             handler.postDelayed({
-                if (System.currentTimeMillis() - lastBeepMs >= 1100L) {
+                if (System.currentTimeMillis() - lastBeepMs >= 1100L && blindSpotMode == 0) {
                     tvBadge.visibility = View.GONE
                 }
             }, 1200L)
+        }
+
+        // Flash amber cross-traffic side arrows independently
+        if (leftRatio > 0.22f || rightRatio > 0.22f) {
+            lastSideAlertMs = now
+            tvLeftAlert.visibility = if (leftRatio > 0.22f) View.VISIBLE else View.GONE
+            tvRightAlert.visibility = if (rightRatio > 0.22f) View.VISIBLE else View.GONE
+            handler.postDelayed({
+                if (System.currentTimeMillis() - lastSideAlertMs >= 850L) {
+                    tvLeftAlert.visibility = View.GONE
+                    tvRightAlert.visibility = View.GONE
+                }
+            }, 900L)
         }
     }
 
@@ -549,7 +674,9 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
         return true
     }
 
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
+    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+        if (!splashDismissed) dismissSplash()
+    }
 
     private fun openCamera(camId: Int) {
         handler.removeCallbacks(reconnectRunnable)
@@ -635,6 +762,80 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
             .show()
     }
 
+    private fun playSplashIntro() {
+        val overlay = findViewById<FrameLayout>(R.id.splashOverlay)
+        val center = findViewById<LinearLayout>(R.id.splashCenter)
+        val track = findViewById<FrameLayout>(R.id.splashTrack)
+        val fill = findViewById<View>(R.id.splashProgressFill)
+        val badge = findViewById<TextView>(R.id.splashBadge)
+
+        badge.text = "CAMERA  •  STARTING"
+        center.alpha = 1f
+        center.scaleX = 0.96f
+        center.scaleY = 0.96f
+        center.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(220L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
+        track.post {
+            val targetW = (track.width - 2).coerceAtLeast(1)
+            ValueAnimator.ofInt(0, targetW).apply {
+                duration = 380L
+                interpolator = DecelerateInterpolator()
+                addUpdateListener { anim ->
+                    val lp = fill.layoutParams
+                    lp.width = anim.animatedValue as Int
+                    fill.layoutParams = lp
+                }
+            }.start()
+        }
+
+        // Hard cap so even without a camera the splash clears in < 0.55s
+        handler.postDelayed({ dismissSplash() }, 550L)
+    }
+
+    private fun dismissSplash() {
+        if (splashDismissed) return
+        splashDismissed = true
+        val overlay = findViewById<FrameLayout>(R.id.splashOverlay)
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(160L)
+            .withEndAction { overlay.visibility = View.GONE }
+            .start()
+    }
+
+    private fun runAiDetectionFrame() {
+        val detector = yoloDetector ?: return
+        if (!detector.isReady || !preview.isAvailable) return
+        val bmp = preview.getBitmap(320, 320) ?: return
+        val vw = preview.width
+        val vh = preview.height
+        aiBusy = true
+        aiExecutor.execute {
+            try {
+                val results = detector.detect(bmp, vw, vh)
+                handler.post {
+                    objectOverlay.updateDetections(results)
+                    val closest = results.mapNotNull { it.distanceMeters }.minOrNull()
+                    if (proximityEnabled && closest != null && closest < 1.2f) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastBeepMs > 700L) {
+                            lastBeepMs = now
+                            toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP, 130)
+                        }
+                    }
+                }
+            } finally {
+                bmp.recycle()
+                aiBusy = false
+            }
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(hideHudRunnable)
@@ -656,6 +857,9 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
 
     override fun onDestroy() {
         super.onDestroy()
+        yoloDetector?.close()
+        yoloDetector = null
+        aiExecutor.shutdownNow()
         toneGen?.release()
         toneGen = null
     }

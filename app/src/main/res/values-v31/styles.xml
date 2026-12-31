@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.FogClear" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#05080D</item>
+        <item name="android:statusBarColor">#05080D</item>
+        <item name="android:navigationBarColor">#05080D</item>
+        <item name="android:windowFullscreen">true</item>
+        <!-- Hide Android 12+ default white+icon splash so only our Concept C splash appears -->
+        <item name="android:windowSplashScreenBackground">#05080D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#05080D</item>
+    </style>
+</resources>

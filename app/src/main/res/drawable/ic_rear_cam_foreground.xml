@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top-down white car body (centered inside 72dp adaptive safe zone) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,23
+            C47.8,23 44.3,26.2 43.2,32.2
+            L41.8,41.0
+            C40.4,41.4 39.2,42.3 39.2,43.5
+            C39.2,44.6 40.3,45.2 41.7,45.1
+            L41.5,58.5
+            C41.5,63.2 44.6,66.2 50.2,66.2
+            L57.8,66.2
+            C63.4,66.2 66.5,63.2 66.5,58.5
+            L66.3,45.1
+            C67.7,45.2 68.8,44.6 68.8,43.5
+            C68.8,42.3 67.6,41.4 66.2,41.0
+            L64.8,32.2
+            C63.7,26.2 60.2,23 54,23 Z" />
+
+    <!-- Front windshield cutout -->
+    <path
+        android:fillColor="#085D66"
+        android:pathData="M45.8,37.8
+            C46.5,34.4 49.5,32.8 54,32.8
+            C58.5,32.8 61.5,34.4 62.2,37.8
+            L60.2,42.6
+            C58.2,41.9 56.1,41.6 54,41.6
+            C51.9,41.6 49.8,41.9 47.8,42.6 Z" />
+
+    <!-- Rear window cutout -->
+    <path
+        android:fillColor="#085D66"
+        android:pathData="M46.5,55.2
+            C48.8,56.1 51.3,56.5 54,56.5
+            C56.7,56.5 59.2,56.1 61.5,55.2
+            L60.3,61.0
+            C58.3,61.6 56.2,61.9 54,61.9
+            C51.8,61.9 49.7,61.6 47.7,61.0 Z" />
+
+    <!-- Side window slits -->
+    <path
+        android:fillColor="#085D66"
+        android:pathData="M43.9,43.0 L46.0,43.8 L45.6,53.6 L43.7,54.2 Z" />
+    <path
+        android:fillColor="#085D66"
+        android:pathData="M64.1,43.0 L62.0,43.8 L62.4,53.6 L64.3,54.2 Z" />
+
+    <!-- Backup Distance Arc: Green (far) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40.5,71.2 Q54,76.8 67.5,71.2"
+        android:strokeColor="#22E568"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.6" />
+
+    <!-- Backup Distance Arc: Yellow (caution) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36.5,76.8 Q54,84.0 71.5,76.8"
+        android:strokeColor="#FACC15"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8" />
+
+    <!-- Backup Distance Arc: Red (bumper zone) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32.5,82.4 Q54,91.2 75.5,82.4"
+        android:strokeColor="#EF4444"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.0" />
+</vector>

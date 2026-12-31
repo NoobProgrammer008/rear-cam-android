@@ -5,19 +5,25 @@
     android:layout_height="match_parent"
     android:background="#040608">
 
-    <!-- Direct live camera feed (used when Android head unit exposes RCA/AV-IN as Camera API) -->
+    <!-- Full-bleed live camera feed -->
     <TextureView
         android:id="@+id/cameraPreview"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Toggleable calibratable perspective parking distance guidelines -->
+    <!-- Calibratable perspective parking distance guidelines -->
     <com.fogclear.rearcam.ParkingGuidesView
         android:id="@+id/parkingGuides"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Subtle white shutter flash overlay for snapshot feedback -->
+    <!-- Optional AI object-detection & distance overlay (ready for YOLOv11n LiteRT) -->
+    <com.fogclear.rearcam.ObjectOverlayView
+        android:id="@+id/objectOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Shutter flash overlay for snapshot feedback -->
     <View
         android:id="@+id/shutterFlash"
         android:layout_width="match_parent"
@@ -26,168 +32,421 @@
         android:alpha="0"
         android:visibility="gone" />
 
-    <!-- Top badge for proximity warning or zoom level -->
+    <!-- Top-left minimal frosted pills: ● LIVE  |  NIGHT -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvLivePill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill"
+            android:paddingHorizontal="13dp"
+            android:paddingVertical="6dp"
+            android:text="● LIVE"
+            android:textColor="#4ADE80"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/tvNightPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill"
+            android:paddingHorizontal="13dp"
+            android:paddingVertical="6dp"
+            android:text="NIGHT"
+            android:textColor="#E6EDF5"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Center status / zoom / proximity badge -->
     <TextView
         android:id="@+id/tvBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="12dp"
-        android:background="#B3080C11"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_pill"
         android:paddingHorizontal="14dp"
         android:paddingVertical="6dp"
         android:textColor="#00E5FF"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone"
-        android:text="REAR CAM" />
+        android:text="ZOOM 1.0x" />
 
-    <!-- Auto-close timer countdown badge -->
+    <!-- Rear Cross-Traffic Alert (RCTA) side arrows -->
+    <TextView
+        android:id="@+id/tvLeftAlert"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="18dp"
+        android:background="@drawable/bg_dock_item_amber"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:text="◀"
+        android:textColor="#FCD34D"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvRightAlert"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginEnd="18dp"
+        android:background="@drawable/bg_dock_item_amber"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:text="▶"
+        android:textColor="#FCD34D"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Top-right auto-close timer pill -->
     <TextView
         android:id="@+id/tvTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_margin="12dp"
-        android:background="#B3080C11"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="5dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_pill"
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="6dp"
         android:textColor="#F59E0B"
         android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone"
         android:text="30s" />
 
-    <!-- Status message shown if camera isn't exposed via Camera API -->
+    <!-- Status message when no Camera API device is available -->
     <TextView
         android:id="@+id/tvStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#CC080C11"
+        android:background="@drawable/bg_dock"
         android:padding="18dp"
         android:textColor="#E6EDF5"
         android:textSize="15sp"
         android:gravity="center"
         android:text="Opening rear camera…" />
 
-    <!-- Big touch-friendly car HUD bar (auto-hides after 4s; tap screen to show) -->
+    <!-- Floating frosted-glass bottom dock matching the redesigned mockup -->
     <HorizontalScrollView
         android:id="@+id/hudScroll"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="#CC080C11"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="22dp"
+        android:background="@drawable/bg_dock"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="7dp"
         android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/hudBar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="10dp"
             android:gravity="center"
             android:orientation="horizontal">
 
-            <Button
+            <TextView
                 android:id="@+id/btnSwitchCam"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_cam"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Cam 0"
                 android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnSnapshot"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item_snap"
+                android:drawableTop="@drawable/ic_hud_snap"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Snap"
-                android:textColor="#061018"
+                android:textColor="#86EFAC"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:backgroundTint="#22C55E"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnMirror"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item_active_cyan"
+                android:drawableTop="@drawable/ic_hud_mirror"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Mirror"
-                android:textColor="#061018"
+                android:textColor="#00E5FF"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:backgroundTint="#00E5FF"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnFlipV"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_flip_v"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Flip V"
                 android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnNightBoost"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_night"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Night"
                 android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnGuides"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_guides"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Guides"
                 android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnCalibrate"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_calibrate"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Calibrate"
                 android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
-                android:layout_marginEnd="6dp" />
-
-            <Button
-                android:id="@+id/btnTimer"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Timer: OFF"
-                android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
-                android:layout_marginEnd="6dp" />
-
-            <Button
-                android:id="@+id/btnProximity"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Beep: OFF"
-                android:textColor="#E6EDF5"
-                android:backgroundTint="#223042"
-                android:layout_marginEnd="6dp" />
-
-            <Button
-                android:id="@+id/btnAvIn"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="AV-IN"
-                android:textColor="#061018"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:backgroundTint="#F59E0B"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_marginEnd="6dp" />
 
-            <Button
+            <TextView
+                android:id="@+id/btnTimer"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_timer"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
+                android:text="Timer"
+                android:textColor="#E6EDF5"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="6dp" />
+
+            <TextView
+                android:id="@+id/btnBlindSpot"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_blindspot"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
+                android:text="View: C"
+                android:textColor="#E6EDF5"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="6dp" />
+
+            <TextView
+                android:id="@+id/btnProximity"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item"
+                android:drawableTop="@drawable/ic_hud_beep"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
+                android:text="Beep"
+                android:textColor="#E6EDF5"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="6dp" />
+
+            <TextView
+                android:id="@+id/btnAvIn"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item_amber"
+                android:drawableTop="@drawable/ic_hud_avin"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
+                android:text="AV-IN"
+                android:textColor="#FCD34D"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="6dp" />
+
+            <TextView
                 android:id="@+id/btnClose"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_width="68dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_dock_item_close"
+                android:drawableTop="@drawable/ic_hud_close"
+                android:drawablePadding="3dp"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingBottom="6dp"
                 android:text="Close"
                 android:textColor="#FCA5A5"
-                android:backgroundTint="#3F1D1D" />
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true" />
         </LinearLayout>
     </HorizontalScrollView>
+
+    <!-- Concept C EV Glass-Wireframe Splash / Loading Overlay -->
+    <FrameLayout
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_splash_c"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:id="@+id/splashCenter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingBottom="18dp">
+
+            <ImageView
+                android:id="@+id/splashCar"
+                android:layout_width="168dp"
+                android:layout_height="186dp"
+                android:src="@drawable/ic_splash_car_c"
+                android:contentDescription="Rear Cam" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Rear Cam"
+                android:textColor="#F8FAFC"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.02" />
+
+            <TextView
+                android:id="@+id/splashBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_splash_pill_badge"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="5dp"
+                android:text="AI ASSIST  •  OFFLINE"
+                android:textColor="#94A3B8"
+                android:textSize="10.5sp"
+                android:letterSpacing="0.12"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Sleek glowing pill progress bar -->
+        <FrameLayout
+            android:id="@+id/splashTrack"
+            android:layout_width="280dp"
+            android:layout_height="8dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="36dp"
+            android:background="@drawable/bg_splash_progress_track"
+            android:padding="1dp">
+
+            <View
+                android:id="@+id/splashProgressFill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_splash_progress_fill" />
+        </FrameLayout>
+    </FrameLayout>
 </FrameLayout>

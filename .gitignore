@@ -6,6 +6,7 @@ local.properties
 captures/
 
 # Android signing keys, secrets & credentials
+*.tflite
 *.jks
 *.keystore
 keystore.properties

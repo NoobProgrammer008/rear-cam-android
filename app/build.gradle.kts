@@ -8,11 +8,24 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.fogclear.rearcam"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+    }
+
+    flavorDimensions += "app"
+    productFlavors {
+        create("rearcam") {
+            dimension = "app"
+            applicationId = "com.fogclear.rearcam"
+            resValue("string", "app_name", "Rear Cam")
+        }
+        create("fogclear") {
+            dimension = "app"
+            applicationId = "com.fogclear.vision"
+            resValue("string", "app_name", "FogClear")
+        }
     }
 
     buildTypes {
@@ -28,9 +41,14 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    androidResources {
+        noCompress += "tflite"
+    }
 }
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.ai.edge.litert:litert:1.0.1")
 }

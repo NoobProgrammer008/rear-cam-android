@@ -15,33 +15,24 @@
 
     <application
         android:allowBackup="true"
-        android:label="FogClear"
+        android:icon="@mipmap/ic_rear_cam"
+        android:roundIcon="@mipmap/ic_rear_cam"
+        android:label="@string/app_name"
         android:theme="@style/Theme.FogClear"
         android:usesCleartextTraffic="true">
 
-        <!-- ICON 1: FogClear Vision HUD (connects to FogClear server + has Rear Cam button) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="FogClear"
-            android:screenOrientation="sensorLandscape">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="sensorLandscape" />
 
-        <!-- ICON 2: Standalone One-Tap "Rear Cam" icon right on the Android car panel -->
         <activity
             android:name=".RearCamActivity"
             android:exported="true"
+            android:icon="@mipmap/ic_rear_cam"
+            android:roundIcon="@mipmap/ic_rear_cam"
             android:label="Rear Cam"
-            android:screenOrientation="sensorLandscape"
-            android:taskAffinity="com.fogclear.rearcam.rear">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="sensorLandscape" />
     </application>
 </manifest>
