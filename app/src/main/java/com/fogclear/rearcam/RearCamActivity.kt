@@ -109,6 +109,7 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
     private var yoloDetector: YoloDetector? = null
     private val aiExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var aiBusy = false
+    private var closeHazardStreak = 0 // 2-frame debounce cuts false beep spikes
 
     private val hideHudRunnable = Runnable { setHudVisible(false) }
 
@@ -814,14 +815,22 @@ class RearCamActivity : AppCompatActivity(), TextureView.SurfaceTextureListener 
         val bmp = preview.getBitmap(320, 320) ?: return
         val vw = preview.width
         val vh = preview.height
+        val guideTopY = guides.topYFraction
+        val guidePersp = guides.perspectivePower
         aiBusy = true
         aiExecutor.execute {
             try {
-                val results = detector.detect(bmp, vw, vh)
+                val results = detector.detect(bmp, vw, vh, guideTopY, guidePersp)
                 handler.post {
                     objectOverlay.updateDetections(results)
                     val closest = results.mapNotNull { it.distanceMeters }.minOrNull()
-                    if (proximityEnabled && closest != null && closest < 1.2f) {
+                    if (closest != null && closest < 1.2f) {
+                        closeHazardStreak++
+                    } else {
+                        closeHazardStreak = 0
+                    }
+                    // Require 2 consecutive frames < 1.2m before beeping (anti-false-alarm debounce)
+                    if (proximityEnabled && closeHazardStreak >= 2) {
                         val now = System.currentTimeMillis()
                         if (now - lastBeepMs > 700L) {
                             lastBeepMs = now

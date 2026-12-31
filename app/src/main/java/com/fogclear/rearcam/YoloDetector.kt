@@ -73,7 +73,13 @@ class YoloDetector(
         }
     }
 
-    fun detect(sourceBitmap: Bitmap, viewWidth: Int, viewHeight: Int): List<DetectedHazard> {
+    fun detect(
+        sourceBitmap: Bitmap,
+        viewWidth: Int,
+        viewHeight: Int,
+        guideTopYFraction: Float = 0.50f,
+        guidePerspectivePower: Float = 1.65f
+    ): List<DetectedHazard> {
         val interp = interpreter ?: return emptyList()
         if (!isReady || viewWidth <= 0 || viewHeight <= 0) return emptyList()
 
@@ -142,7 +148,14 @@ class YoloDetector(
             if (right <= left || bottom <= top) continue
 
             val boxHPx = (bottom - top) * viewHeight
-            val distM = DistanceEstimator.estimateMeters(label, boxHPx, viewHeight)
+            val distM = DistanceEstimator.estimateMeters(
+                label = label,
+                boxHeightPx = boxHPx,
+                frameHeightPx = viewHeight,
+                boxBottomNorm = bottom,
+                topYFraction = guideTopYFraction,
+                perspectivePower = guidePerspectivePower
+            )
             candidates.add(DetectedHazard(label, bestScore, RectF(left, top, right, bottom), distM))
         }
 
